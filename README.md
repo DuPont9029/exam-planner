@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Exam Planner
 
-## Getting Started
+Piattaforma Next.js per gestire esami universitari con:
 
-First, run the development server:
+- materie con nome, anno di corso e CFU
+- piano base ordinato e diviso automaticamente in gruppi da tre
+- login Google
+- schedule alternative con motivazione obbligatoria
+- upvote, downvote e podio delle proposte migliori
+- persistenza su file parquet gestiti nel browser con `DuckDB-WASM`
+
+## Stack
+
+- Next.js 16 App Router
+- React 19
+- Tailwind CSS 4
+- `next-auth`
+- `@duckdb/duckdb-wasm`
+- `@aws-sdk/client-s3`
+
+## Avvio locale
+
+1. Copia `.env.example` in `.env.local`
+2. Configura Google OAuth in Google Cloud Console
+3. Configura le credenziali AWS, il nome del bucket S3 e la cartella in `.env.local` (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`, `AWS_S3_FOLDER`)
+4. Usa come callback `http://localhost:3000/api/auth/callback/google`
+5. Avvia:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apri [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Modello dati
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+L'app salva cinque file parquet in `storage/`:
 
-## Learn More
+- `subjects.parquet`
+- `base_schedule_items.parquet`
+- `alternative_schedules.parquet`
+- `alternative_schedule_items.parquet`
+- `votes.parquet`
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Il browser carica questi file, esegue query e mutazioni con DuckDB-WASM e poi li riesporta tramite le route `app/api/storage/[name]`, che fungono da proxy per salvare e leggere i file da un **Bucket AWS S3**.
